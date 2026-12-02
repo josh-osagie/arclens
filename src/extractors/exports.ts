@@ -11,6 +11,10 @@ export type ExportRecord = {
   hasDefaultExport?: boolean;
   kind: string | undefined;
   type: "component" | "hook" | "utility" | "context" | "entry" | "config";
+  /** 1-based start line of the primary declaration */
+  startLine?: number;
+  /** Line span of the primary declaration */
+  lineCount?: number;
 };
 
 export type RawImportEdge = {
@@ -175,16 +179,25 @@ export function extractExportsDeclarations(
     }
 
     const isDefault = exportKey === "default";
+    const primaryDecl = runtimeDecls[0];
     const name = isDefault
-      ? resolveDefaultExportName(runtimeDecls[0], filePath)
+      ? resolveDefaultExportName(primaryDecl, filePath)
       : exportKey;
+    const startLine = primaryDecl?.getStartLineNumber();
+    const endLine = primaryDecl?.getEndLineNumber();
+    const lineCount =
+      startLine !== undefined && endLine !== undefined
+        ? Math.max(1, endLine - startLine + 1)
+        : undefined;
 
     records.push({
       file: filePath,
       name,
       exportKind: isDefault ? "default" : "named",
-      kind: runtimeDecls[0]?.getKindName(),
+      kind: primaryDecl?.getKindName(),
       type: classifyExport(name, runtimeDecls, filePath),
+      ...(startLine !== undefined ? { startLine } : {}),
+      ...(lineCount !== undefined ? { lineCount } : {}),
     });
   }
 

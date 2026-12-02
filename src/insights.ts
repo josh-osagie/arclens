@@ -399,6 +399,8 @@ export function buildInsights(result: AnalysisResult): Insight[] {
     ...hookRuleViolationsToInsights(result.hookRuleViolations, targetDir)
   );
 
+  insights.push(...collectLargestComponentInsights(exports, targetDir));
+
   if (targetDir.endsWith("node_modules")) {
     insights.push({
       severity: "error",
@@ -410,6 +412,32 @@ export function buildInsights(result: AnalysisResult): Insight[] {
   }
 
   return insights;
+}
+
+export const LARGE_COMPONENT_LINE_THRESHOLD = 250;
+const MAX_LARGE_COMPONENT_INSIGHTS = 10;
+
+export function collectLargestComponentInsights(
+  exports: ExportRecord[],
+  targetDir?: string,
+  threshold = LARGE_COMPONENT_LINE_THRESHOLD
+): Insight[] {
+  return exports
+    .filter(
+      (exp): exp is ExportRecord & { lineCount: number } =>
+        exp.type === "component" &&
+        typeof exp.lineCount === "number" &&
+        exp.lineCount >= threshold
+    )
+    .sort((a, b) => b.lineCount - a.lineCount || a.name.localeCompare(b.name))
+    .slice(0, MAX_LARGE_COMPONENT_INSIGHTS)
+    .map((exp) => ({
+      severity: "tip" as const,
+      title: `Large component: ${exp.name} (${exp.lineCount} lines)`,
+      detail: `Component spans ${exp.lineCount} lines (threshold: ${threshold}). Consider splitting sub-components or extracting custom hooks.`,
+      file: relFile(exp.file, targetDir),
+      ...(exp.startLine !== undefined ? { line: exp.startLine } : {}),
+    }));
 }
 
 export function countInsightsBySeverity(

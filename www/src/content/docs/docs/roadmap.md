@@ -19,7 +19,7 @@ Goal: extract architecture from code.
 - [x] Detect React components
 - [x] Detect hooks
 - [x] Detect contexts
-- [ ] Detect services
+- [x] Detect services
 - [x] Detect utilities
 
 ## Phase 3: Relationships
@@ -29,7 +29,7 @@ Goal: connect code together.
 - [x] Imports
 - [x] Uses (hook calls)
 - [x] Renders (JSX)
-- [ ] Calls (general function call graph)
+- [x] Calls (general function call graph)
 - [x] Exports
 
 ## Phase 4: Graph engine
@@ -63,10 +63,10 @@ Goal: explore architecture.
 
 Goal: generate engineering insights.
 
-- [ ] Circular dependency detection
+- [x] Circular dependency detection (Pro)
 - [x] Orphan detection
-- [ ] Highly coupled modules
-- [ ] Largest components
+- [x] Highly coupled modules (Pro)
+- [x] Largest components
 - [x] Most imported / referenced modules (report + top connections)
 - [x] Rules of Hooks violations
 - [x] Component / hook naming hints
@@ -85,9 +85,9 @@ Goal: generate engineering insights.
 
 Based on open roadmap items, likely next investments include:
 
-1. **Service detection** and richer module typing
-2. **Circular dependency** and coupling insights
-3. **npm publish** workflow (`arclens analyze` + bundled `view` command)
-4. **Watch performance** for incremental re-analysis
+1. **Incremental analyze & watch performance** for large codebases
+2. **Impact analysis UI** beyond CLI `--focus`
+3. **Monorepo & Git integration** for team-scale workflows
+4. **Architecture scoring & prop-flow edges**
 
 Contributions welcome, see `CONTRIBUTING.md` in the repo root.

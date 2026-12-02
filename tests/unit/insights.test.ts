@@ -6,6 +6,7 @@ import { analyzeProject } from "../../src/analyzeProject";
 import { analyzeSamples } from "../helpers";
 import {
   buildInsights,
+  collectLargestComponentInsights,
   hookRuleViolationsToInsights,
 } from "../../src/insights";
 import type { ExportRecord } from "../../src/extractors/exports";
@@ -338,5 +339,55 @@ describe("hookRuleViolationsToInsights", () => {
     expect(insights.every((insight) => !insight.title.includes("×"))).toBe(
       true
     );
+  });
+
+  it("flags oversized components sorted descending and ignores hooks/utilities", () => {
+    const exports: ExportRecord[] = [
+      {
+        file: "/app/src/BigDashboard.tsx",
+        name: "BigDashboard",
+        exportKind: "named",
+        kind: "FunctionDeclaration",
+        type: "component",
+        startLine: 5,
+        lineCount: 310,
+      },
+      {
+        file: "/app/src/HugeForm.tsx",
+        name: "HugeForm",
+        exportKind: "named",
+        kind: "FunctionDeclaration",
+        type: "component",
+        startLine: 1,
+        lineCount: 420,
+      },
+      {
+        file: "/app/src/SmallCard.tsx",
+        name: "SmallCard",
+        exportKind: "named",
+        kind: "FunctionDeclaration",
+        type: "component",
+        startLine: 1,
+        lineCount: 80,
+      },
+      {
+        file: "/app/src/hugeHelper.ts",
+        name: "hugeHelper",
+        exportKind: "named",
+        kind: "FunctionDeclaration",
+        type: "utility",
+        startLine: 1,
+        lineCount: 500,
+      },
+    ];
+
+    const insights = collectLargestComponentInsights(exports, "/app");
+
+    expect(insights).toHaveLength(2);
+    expect(insights[0]?.title).toBe("Large component: HugeForm (420 lines)");
+    expect(insights[0]?.severity).toBe("tip");
+    expect(insights[0]?.line).toBe(1);
+    expect(insights[1]?.title).toBe("Large component: BigDashboard (310 lines)");
+    expect(insights[1]?.line).toBe(5);
   });
 });

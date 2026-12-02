@@ -74,6 +74,7 @@ export type GraphNode = {
   type: GraphNodeType;
   exportKind?: "default" | "named";
   kind?: string;
+  lineCount?: number;
   props?: GraphProp[];
   layout?: {
     x: number;

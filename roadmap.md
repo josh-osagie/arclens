@@ -80,10 +80,10 @@ Goal: Generate engineering insights.
 
 Milestones
 
-- [ ] Circular dependency detection
+- [x] Circular dependency detection (Pro)
 - [x] Orphan detection
-- [ ] Highly coupled modules
-- [ ] Largest components
+- [x] Highly coupled modules (Pro)
+- [x] Largest components
 - [x] Most imported / referenced modules (report + top connections)
 - [x] Rules of Hooks violations
 - [x] Component / hook naming hints

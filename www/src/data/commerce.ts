@@ -8,7 +8,7 @@ export function getSiteOrigin(): string {
   if (typeof fromEnv === "string" && fromEnv.trim()) {
     return fromEnv.replace(/\/$/, "");
   }
-  return "https://arclens.dev";
+  return "https://arclens.vercel.app";
 }
 
 /** Paddle Billing checkout for Pro. Empty → pricing anchor until prices are live. */

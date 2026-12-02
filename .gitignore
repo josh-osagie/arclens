@@ -18,3 +18,5 @@ www/dist/
 
 .chitchat/
 .env
+recordings/
+.tmp-watch-globs-*

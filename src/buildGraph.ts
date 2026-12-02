@@ -21,7 +21,7 @@ function createBaseNode(
   name: string,
   file: string,
   type: GraphNode["type"],
-  extra?: Pick<GraphNode, "exportKind" | "kind">
+  extra?: Pick<GraphNode, "exportKind" | "kind" | "lineCount">
 ): GraphNode {
   return {
     id,
@@ -46,6 +46,9 @@ function ensureNode(nodes: GraphNode[], exportRecord: ExportRecord): void {
         {
           exportKind: exportRecord.exportKind,
           kind: exportRecord.kind,
+          ...(exportRecord.lineCount !== undefined
+            ? { lineCount: exportRecord.lineCount }
+            : {}),
         }
       )
     );
@@ -63,6 +66,7 @@ export function buildGraph(
     createBaseNode(nodeId(e), e.name, e.file, e.type, {
       exportKind: e.exportKind,
       kind: e.kind,
+      ...(e.lineCount !== undefined ? { lineCount: e.lineCount } : {}),
     })
   );
 

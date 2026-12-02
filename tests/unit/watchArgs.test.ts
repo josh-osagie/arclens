@@ -4,9 +4,23 @@ import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
+function resolveBash(): string {
+  if (process.env.SHELL) return process.env.SHELL;
+  if (process.platform === "win32") {
+    const candidates = [
+      "C:\\Program Files\\Git\\bin\\bash.exe",
+      "C:\\Program Files\\Git\\usr\\bin\\bash.exe",
+    ];
+    for (const candidate of candidates) {
+      if (fs.existsSync(candidate)) return candidate;
+    }
+  }
+  return "bash";
+}
+
 const repoRoot = path.resolve(import.meta.dirname, "../..");
-const bash = process.env.SHELL || "bash";
-const watchSh = path.join(repoRoot, "scripts", "watch.sh");
+const bash = resolveBash();
+const watchSh = "scripts/watch.sh";
 
 function runBash(script: string): string {
   return execFileSync(bash, ["-lc", script], {
