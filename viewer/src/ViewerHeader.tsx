@@ -38,6 +38,9 @@ type Props = {
   onTraceFromEntry: () => void;
   onStepBack: () => void;
   onSelectTrailItem: (scopeKey: string) => void;
+  walkthroughActive?: boolean;
+  canStartWalkthrough?: boolean;
+  onToggleWalkthrough?: () => void;
 };
 
 function SidebarToggleIcon() {
@@ -54,6 +57,20 @@ function SidebarToggleIcon() {
         strokeWidth="1.25"
       />
       <path d="M6 2.5v11" stroke="currentColor" strokeWidth="1.25" />
+    </svg>
+  );
+}
+
+function WalkthroughPlayIcon() {
+  return (
+    <svg
+      className="viewer-header__pill-icon"
+      viewBox="0 0 12 12"
+      width="11"
+      height="11"
+      aria-hidden="true"
+    >
+      <path d="M3 2.2v7.6L9.5 6 3 2.2Z" fill="currentColor" />
     </svg>
   );
 }
@@ -81,6 +98,9 @@ export function ViewerHeader({
   onTraceFromEntry,
   onStepBack,
   onSelectTrailItem,
+  walkthroughActive = false,
+  canStartWalkthrough = false,
+  onToggleWalkthrough,
 }: Props) {
   const showBreadcrumbs =
     canStepBack || trailItems.length > 1 || Boolean(searchLower);
@@ -192,16 +212,24 @@ export function ViewerHeader({
             {primaryEntry && (
               <button
                 type="button"
-                className="viewer-header__pill viewer-header__pill--primary"
+                className="viewer-header__pill"
                 onClick={onTraceFromEntry}
                 title={`Start exploring from ${primaryEntry.name} (${primaryEntry.fileLabel})`}
               >
-                Start from app entry
+                From entry
               </button>
             )}
-            <span className="viewer-header__hint">
-              Click an area to see what it does · Double-click or click Explore to step inside
-            </span>
+            {onToggleWalkthrough && canStartWalkthrough && (
+              <button
+                type="button"
+                className="viewer-header__pill viewer-header__pill--primary"
+                onClick={onToggleWalkthrough}
+                title="Automatically walk through the architecture and pause at branches"
+              >
+                <WalkthroughPlayIcon />
+                {walkthroughActive ? "Stop tour" : "Walkthrough"}
+              </button>
+            )}
           </div>
         )}
       </div>
@@ -218,7 +246,23 @@ export function ViewerHeader({
             onClick={onToggleInspector}
             title="Show or hide code snippet, props, and technical metadata"
           >
-            {inspectorOpen ? "Hide code" : "Technical details"}
+            {inspectorOpen ? "Hide code" : "Code"}
+          </button>
+        )}
+
+        {showBreadcrumbs && onToggleWalkthrough && canStartWalkthrough && (
+          <button
+            type="button"
+            className={`viewer-header__pill${walkthroughActive ? " viewer-header__pill--primary" : ""}`}
+            onClick={onToggleWalkthrough}
+            title={
+              walkthroughActive
+                ? "Exit guided walkthrough"
+                : "Walk through downstream architecture from here"
+            }
+          >
+            <WalkthroughPlayIcon />
+            {walkthroughActive ? "Stop tour" : "Walkthrough"}
           </button>
         )}
 

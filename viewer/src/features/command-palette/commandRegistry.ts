@@ -99,6 +99,7 @@ export type CommandPaletteActions = {
   onCopySelectedPath: () => void;
   onHideEdgeType: (type: GraphEdgeType) => void;
   onShowAllEdges: () => void;
+  onStartWalkthrough?: () => void;
 };
 
 export type CommandPaletteState = {
@@ -184,6 +185,18 @@ export function buildCommandActions(
       disabled: !state.hasEntryNodes,
       run: actions.onShowFromEntry,
     }),
+    ...(actions.onStartWalkthrough
+      ? [
+          {
+            id: "start-walkthrough",
+            group: "navigate" as const,
+            label: "Start guided walkthrough",
+            keywords: ["walk", "tour", "guide", "traverse", "branch"],
+            disabled: !state.hasEntryNodes && !hasSelection,
+            run: actions.onStartWalkthrough,
+          },
+        ]
+      : []),
     withShortcut({
       id: "fit-view",
       group: "graph",

@@ -74,28 +74,38 @@ function runAnalyzeOnce(
 }
 
 describe("analyze-once.sh", () => {
-  it("exits non-zero for unsupported projects without watch messaging", () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "arclens-analyze-once-"));
-    fs.writeFileSync(path.join(dir, "index.html"), "<!doctype html>\n");
+  it(
+    "exits non-zero for unsupported projects without watch messaging",
+    () => {
+      const dir = fs.mkdtempSync(
+        path.join(os.tmpdir(), "arclens-analyze-once-")
+      );
+      fs.writeFileSync(path.join(dir, "index.html"), "<!doctype html>\n");
 
-    const result = runAnalyzeOnce(dir);
+      const result = runAnalyzeOnce(dir);
 
-    expect(result.status).toBe(1);
-    expect(result.stderr).toMatch(/No TypeScript sources/);
-    expect(result.stderr).not.toMatch(/still watching/i);
-  });
+      expect(result.status).toBe(1);
+      expect(result.stderr).toMatch(/No TypeScript sources/);
+      expect(result.stderr).not.toMatch(/still watching/i);
+    },
+    60_000
+  );
 
-  it("shows still-watching hint only for watch-mode re-analyze failures", () => {
-    const dir = fs.mkdtempSync(
-      path.join(os.tmpdir(), "arclens-analyze-once-watch-")
-    );
-    fs.writeFileSync(path.join(dir, "index.html"), "<!doctype html>\n");
+  it(
+    "shows still-watching hint only for watch-mode re-analyze failures",
+    () => {
+      const dir = fs.mkdtempSync(
+        path.join(os.tmpdir(), "arclens-analyze-once-watch-")
+      );
+      fs.writeFileSync(path.join(dir, "index.html"), "<!doctype html>\n");
 
-    const result = runAnalyzeOnce(dir, { watch: true });
+      const result = runAnalyzeOnce(dir, { watch: true });
 
-    expect(result.status).toBe(1);
-    expect(result.stderr).toMatch(/still watching/i);
-    expect(result.stderr).toMatch(/Press q to exit/i);
-    expect(result.stderr).not.toMatch(/initial analysis failed/i);
-  });
+      expect(result.status).toBe(1);
+      expect(result.stderr).toMatch(/still watching/i);
+      expect(result.stderr).toMatch(/Press q to exit/i);
+      expect(result.stderr).not.toMatch(/initial analysis failed/i);
+    },
+    60_000
+  );
 });

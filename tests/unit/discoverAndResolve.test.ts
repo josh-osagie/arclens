@@ -2,6 +2,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { analyzeProject } from "../../src/analyzeProject";
+import { buildInsights } from "../../src/insights";
 import {
   detectUnsupportedProjectHint,
   discoverSourceFiles,
@@ -132,6 +134,80 @@ describe("findTsConfig", () => {
   it("finds tsconfig in fixture folder", () => {
     const config = findTsConfig(path.join(fixturesDir, "default-export-app"));
     expect(config).toMatch(/tsconfig\.json$/);
+  });
+
+  it("follows solution-style tsconfig references to tsconfig.app.json with path aliases", async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "arclens-solution-ts-"));
+    const write = (rel: string, content: string) => {
+      const full = path.join(dir, rel);
+      fs.mkdirSync(path.dirname(full), { recursive: true });
+      fs.writeFileSync(full, content);
+    };
+
+    write(
+      "tsconfig.json",
+      JSON.stringify({
+        files: [],
+        references: [
+          { path: "./tsconfig.app.json" },
+          { path: "./tsconfig.node.json" },
+        ],
+      })
+    );
+    write(
+      "tsconfig.app.json",
+      JSON.stringify({
+        compilerOptions: {
+          jsx: "react-jsx",
+          module: "ESNext",
+          moduleResolution: "bundler",
+          baseUrl: ".",
+          paths: { "@/*": ["./src/*"] },
+        },
+        include: ["src"],
+      })
+    );
+    write(
+      "tsconfig.node.json",
+      JSON.stringify({ compilerOptions: { module: "ESNext" } })
+    );
+    write(
+      "src/config/dashboard.tsx",
+      `export const KNOWLEDGE_BASE: Record<string, string> = { help: "docs" };\n`
+    );
+    write(
+      "src/components/CommandMenu.tsx",
+      `import { KNOWLEDGE_BASE } from "@/config/dashboard";
+export function CommandMenu() {
+  return <div>{KNOWLEDGE_BASE.help}</div>;
+}
+`
+    );
+
+    expect(findTsConfig(path.join(dir, "src"))).toBe(
+      path.join(dir, "tsconfig.app.json")
+    );
+
+    const result = await analyzeProject(path.join(dir, "src"), {
+      cache: false,
+    });
+    const kbNode = result.graph.nodes.find((n) => n.name === "KNOWLEDGE_BASE");
+    const menuNode = result.graph.nodes.find((n) => n.name === "CommandMenu");
+    expect(kbNode).toBeDefined();
+    expect(menuNode).toBeDefined();
+    expect(
+      result.graph.edges.some(
+        (e) =>
+          e.type === "imports" &&
+          e.from === menuNode!.id &&
+          e.to === kbNode!.id
+      )
+    ).toBe(true);
+
+    const insightTitles = buildInsights(result).map((i) => i.title);
+    expect(insightTitles).not.toContain("Orphan export: KNOWLEDGE_BASE");
+
+    fs.rmSync(dir, { recursive: true, force: true });
   });
 });
 

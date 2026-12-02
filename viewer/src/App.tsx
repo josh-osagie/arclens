@@ -77,6 +77,7 @@ import {
 } from "./edgeVisibilityPrefs";
 import { ExportBridge, triggerExport } from "./exportGraphBridge";
 import type { CommandPaletteActions } from "./features/command-palette/commandRegistry";
+import { isEditableTarget } from "./features/command-palette/commandRegistry";
 import { CommandPalette } from "./features/command-palette/CommandPalette";
 import {
   FitViewBridge,
@@ -164,6 +165,22 @@ import {
 import { ViewerHeader, type BreadcrumbTrailItem } from "./ViewerHeader";
 import { ViewportPersistence } from "./ViewportPersistence";
 import { loadViewport } from "./viewportStorage";
+import { WalkthroughBar } from "./WalkthroughBar";
+import {
+  advanceWalkthroughAuto,
+  chooseWalkthroughBranch,
+  createIdleWalkthrough,
+  findNearestUnexploredFork,
+  jumpBackToFork,
+  startWalkthrough,
+  stepWalkthroughBack,
+  stepWalkthroughForward,
+  toggleWalkthroughAuto,
+  toggleWalkthroughLowLevel,
+  toggleWalkthroughPlay,
+  WALKTHROUGH_DWELL_MS,
+  type WalkthroughState,
+} from "./walkthroughEngine";
 import { ZoomControls } from "./ZoomControls";
 import "./graph.css";
 
@@ -630,6 +647,9 @@ export default function App() {
   >(null);
   const [historyStack, setHistoryStack] = useState<NavigationSnapshot[]>([]);
   const [bridgeFocus, setBridgeFocus] = useState<BridgeFocusState | null>(null);
+  const [walkthrough, setWalkthrough] = useState<WalkthroughState>(
+    createIdleWalkthrough
+  );
 
   const [expandedSubfolders, setExpandedSubfolders] = useState<Set<string>>(
     () => new Set()
@@ -663,6 +683,8 @@ export default function App() {
   historyStackRef.current = historyStack;
   const nodesRef = useRef<FlowNode<AtlasNodeData>[]>([]);
   nodesRef.current = nodes;
+  const graphRef = useRef<AtlasGraph | null>(null);
+  graphRef.current = graph;
 
   const cameraSeqRef = useRef(0);
   const buildSigRef = useRef<string>("");
@@ -1814,6 +1836,12 @@ export default function App() {
         return;
       }
 
+      if (walkthrough.status !== "idle") {
+        event.preventDefault();
+        setWalkthrough(createIdleWalkthrough());
+        return;
+      }
+
       if (technicalInspectorOpen) {
         event.preventDefault();
         setTechnicalInspectorOpen(false);
@@ -1847,6 +1875,7 @@ export default function App() {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [
+    walkthrough.status,
     technicalInspectorOpen,
     storyFocusId,
     activeDomain,
@@ -1907,12 +1936,26 @@ export default function App() {
         const cardData = node.data as unknown as StoryCardNodeData;
         const target = nodeById.get(cardData.nodeId);
         if (target) {
+          if (walkthrough.status !== "idle" && graph) {
+            if (walkthrough.choices.some((c) => c.nodeId === target.id)) {
+              setWalkthrough((prev) =>
+                chooseWalkthroughBranch(graph, prev, target.id)
+              );
+              return;
+            }
+            setWalkthrough((prev) =>
+              prev.status === "playing" ? { ...prev, status: "paused" } : prev
+            );
+          }
           focusSymbolStory(target);
         }
         return;
       }
 
       if (isClusterId(node.id)) {
+        if (walkthrough.status === "playing") {
+          setWalkthrough((prev) => ({ ...prev, status: "paused" }));
+        }
         const folder = folderFromClusterId(node.id);
         const clusterData = node.data as unknown as ClusterNodeData;
 
@@ -1931,6 +1974,18 @@ export default function App() {
       const base = nodeById.get(node.data.nodeId ?? node.id);
       if (!base) return;
 
+      if (walkthrough.status !== "idle") {
+        if (walkthrough.choices.some((c) => c.nodeId === base.id)) {
+          setWalkthrough((prev) =>
+            chooseWalkthroughBranch(graph, prev, base.id)
+          );
+          return;
+        }
+        setWalkthrough((prev) =>
+          prev.status === "playing" ? { ...prev, status: "paused" } : prev
+        );
+      }
+
       // In clustered / Area exploration, clicking a symbol transitions into its Focused Feature Story!
       if (clusterMode && !searchLower) {
         focusSymbolStory(base);
@@ -1947,6 +2002,8 @@ export default function App() {
       nodeById,
       clusterMode,
       searchLower,
+      walkthrough.status,
+      walkthrough.choices,
       toggleStoryGroup,
       focusSymbolStory,
       expandSubcluster,
@@ -2046,6 +2103,120 @@ export default function App() {
     if (entries.length === 0) return;
     focusSymbolStory(entries[0]!);
   }, [graph, focusSymbolStory]);
+
+  const startOrToggleWalkthrough = useCallback(() => {
+    if (!graph) return;
+    if (walkthrough.status !== "idle") {
+      setWalkthrough(createIdleWalkthrough());
+      return;
+    }
+    const startNode =
+      activeFocusNode && !activeFocusNode.cluster
+        ? activeFocusNode
+        : (overviewEntries[0]?.node ?? findEntryNodes(graph)[0] ?? null);
+    if (!startNode) return;
+    setWalkthrough(startWalkthrough(graph, startNode.id));
+  }, [graph, walkthrough.status, activeFocusNode, overviewEntries]);
+
+  useEffect(() => {
+    setWalkthrough(createIdleWalkthrough());
+  }, [graphKey]);
+
+  useEffect(() => {
+    if (walkthrough.status === "idle" || !walkthrough.currentNodeId) return;
+    const target = nodeById.get(walkthrough.currentNodeId);
+    if (target && storyFocusId !== target.id) {
+      focusSymbolStory(target);
+    }
+  }, [
+    walkthrough.status,
+    walkthrough.currentNodeId,
+    nodeById,
+    storyFocusId,
+    focusSymbolStory,
+  ]);
+
+  useEffect(() => {
+    if (
+      !graphKey ||
+      walkthrough.status !== "playing" ||
+      (!walkthrough.autoExplore && walkthrough.choices.length !== 1)
+    ) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      const currentGraph = graphRef.current;
+      if (!currentGraph) return;
+      setWalkthrough((prev) =>
+        prev.autoExplore
+          ? advanceWalkthroughAuto(currentGraph, prev)
+          : stepWalkthroughForward(currentGraph, prev)
+      );
+    }, WALKTHROUGH_DWELL_MS);
+    return () => window.clearTimeout(timer);
+  }, [
+    graphKey,
+    walkthrough.status,
+    walkthrough.autoExplore,
+    walkthrough.currentNodeId,
+    walkthrough.path.length,
+    walkthrough.exploredByFork,
+    walkthrough.choices.length,
+  ]);
+
+  useEffect(() => {
+    if (!graph || walkthrough.status === "idle") return;
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (isEditableTarget(event.target)) return;
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+
+      if (event.key === " ") {
+        event.preventDefault();
+        setWalkthrough((prev) => toggleWalkthroughPlay(prev));
+        return;
+      }
+      if (event.key === "ArrowRight") {
+        event.preventDefault();
+        setWalkthrough((prev) => stepWalkthroughForward(graph, prev));
+        return;
+      }
+      if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        setWalkthrough((prev) => stepWalkthroughBack(graph, prev));
+        return;
+      }
+      if (/^[1-9]$/.test(event.key)) {
+        const index = Number(event.key) - 1;
+        const choice = walkthrough.choices[index];
+        if (!choice) return;
+        event.preventDefault();
+        setWalkthrough((prev) =>
+          chooseWalkthroughBranch(graph, prev, choice.nodeId)
+        );
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [graph, walkthrough.status, walkthrough.choices]);
+
+  const walkthroughCurrentNode =
+    walkthrough.currentNodeId
+      ? (nodeById.get(walkthrough.currentNodeId) ?? null)
+      : null;
+
+  const nearestWalkthroughFork = useMemo(
+    () =>
+      graph && walkthrough.status !== "idle"
+        ? findNearestUnexploredFork(graph, walkthrough)
+        : null,
+    [graph, walkthrough]
+  );
+
+  const canStartWalkthrough = Boolean(
+    (activeFocusNode && !activeFocusNode.cluster) || primaryEntry
+  );
 
   const applyLayout = useCallback(
     (preset: LayoutPreset) => {
@@ -2212,10 +2383,12 @@ export default function App() {
         onEdgeVisibilityChange(type, false);
       },
       onShowAllEdges: showAllEdges,
+      onStartWalkthrough: startOrToggleWalkthrough,
     }),
     [
       focusSymbolStory,
       showFromEntry,
+      startOrToggleWalkthrough,
       applyLayout,
       cycleLayout,
       activeFocusNode,
@@ -2301,6 +2474,9 @@ export default function App() {
         onTraceFromEntry={showFromEntry}
         onStepBack={stepBackOne}
         onSelectTrailItem={selectTrailItem}
+        walkthroughActive={walkthrough.status !== "idle"}
+        canStartWalkthrough={canStartWalkthrough}
+        onToggleWalkthrough={startOrToggleWalkthrough}
       />
 
       <div className="viewer-workspace">
@@ -2499,6 +2675,41 @@ export default function App() {
                 zoomable
               />
             </ReactFlow>
+            {graph && (
+              <WalkthroughBar
+                state={walkthrough}
+                currentNode={walkthroughCurrentNode}
+                nearestFork={nearestWalkthroughFork}
+                onChooseBranch={(nodeId) =>
+                  setWalkthrough((prev) =>
+                    chooseWalkthroughBranch(graph, prev, nodeId)
+                  )
+                }
+                onStepForward={() =>
+                  setWalkthrough((prev) => stepWalkthroughForward(graph, prev))
+                }
+                onStepBack={() =>
+                  setWalkthrough((prev) => stepWalkthroughBack(graph, prev))
+                }
+                onTogglePlay={() =>
+                  setWalkthrough((prev) => toggleWalkthroughPlay(prev))
+                }
+                onToggleAuto={() =>
+                  setWalkthrough((prev) => toggleWalkthroughAuto(graph, prev))
+                }
+                onJumpToFork={(forkNodeId) =>
+                  setWalkthrough((prev) =>
+                    jumpBackToFork(graph, prev, forkNodeId)
+                  )
+                }
+                onToggleLowLevel={() =>
+                  setWalkthrough((prev) =>
+                    toggleWalkthroughLowLevel(graph, prev)
+                  )
+                }
+                onExit={() => setWalkthrough(createIdleWalkthrough())}
+              />
+            )}
           </div>
         </main>
 
