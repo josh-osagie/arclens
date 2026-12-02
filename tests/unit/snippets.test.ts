@@ -11,6 +11,7 @@ import {
   truncateLines,
   writeSnippetSidecar,
 } from "../../src/snippets";
+import { resolveNodeSnippetPath } from "../../viewer/src/fileSnippet";
 
 describe("snippets", () => {
   it("truncates content to a max line count", () => {
@@ -96,5 +97,21 @@ describe("snippets", () => {
 
     expect(isPathWithinRoot(root, inside)).toBe(true);
     expect(isPathWithinRoot(root, outside)).toBe(false);
+  });
+
+  it("resolves Windows backslash and drive-case paths to relative snippet paths", () => {
+    expect(
+      resolveNodeSnippetPath(
+        "C:\\Users\\Dev\\projects\\app\\src\\hooks\\use-auth.ts",
+        "C:\\Users\\Dev\\projects\\app"
+      )
+    ).toBe("src/hooks/use-auth.ts");
+
+    expect(
+      resolveNodeSnippetPath(
+        "C:\\Users\\Dev\\projects\\app\\src\\hooks\\use-auth.ts",
+        "c:\\Users\\Dev\\projects\\app"
+      )
+    ).toBe("src/hooks/use-auth.ts");
   });
 });

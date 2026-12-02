@@ -47,8 +47,16 @@ Run this checklist from `main` after merging the release PR.
   pnpm release:minor
   ```
 
-## 4. Create GitHub Release
+## 4. Create GitHub Release with release notes
 
-```powershell
-gh release create v<version> --title "v<version>" --generate-notes
-```
+Always include concise, **user-facing** release notes (do not rely solely on `--generate-notes`, which omits direct commits when no PRs were merged):
+
+1. Inspect commits since the previous tag:
+   ```powershell
+   git log <prev-tag>..v<version> --oneline
+   ```
+2. Create the release with `--notes` (or `--notes-file`) grouped under **Added**, **Changed**, and **Fixed**, plus the **Full Changelog** compare link (`https://github.com/josh-osagie/arclens/compare/<prev-tag>...v<version>`):
+   ```powershell
+   gh release create v<version> --title "v<version>" --notes "<user-facing release notes>"
+   ```
+3. **Never include internal or sensitive details** in public release notes: omit `.gitignore` changes, internal file paths, marketing/site config, deployment URLs, env vars, or repo/tooling housekeeping. Only include changes that matter to `arclens` users.

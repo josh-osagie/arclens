@@ -323,8 +323,10 @@ function startViteDevServer(
   const env = { ...process.env };
   env.VITE_ARCLENS_GRAPH_PATH = options.graphPath;
   const projectRoot = resolveProjectRoot(options);
-  if (projectRoot) {
-    env.VITE_ARCLENS_PROJECT_ROOT = projectRoot;
+  if (options.projectRoot && fs.existsSync(options.projectRoot)) {
+    env.VITE_ARCLENS_PROJECT_ROOT = path.resolve(options.projectRoot);
+  } else {
+    delete env.VITE_ARCLENS_PROJECT_ROOT;
   }
 
   const url = `http://127.0.0.1:${options.port}`;

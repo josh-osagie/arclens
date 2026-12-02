@@ -24,8 +24,11 @@ function normalizeSlashes(filePath: string): string {
 function isPathWithinRoot(projectRoot: string, absolutePath: string): boolean {
   const root = normalizeSlashes(projectRoot).replace(/\/+$/, "");
   const candidate = normalizeSlashes(absolutePath);
-  const rootPrefix = `${root}/`;
-  return candidate === root || candidate.startsWith(rootPrefix);
+  const isWindowsDrive = /^[A-Za-z]:\//.test(root);
+  const normRoot = isWindowsDrive ? root.toLowerCase() : root;
+  const normCandidate = isWindowsDrive ? candidate.toLowerCase() : candidate;
+  const rootPrefix = `${normRoot}/`;
+  return normCandidate === normRoot || normCandidate.startsWith(rootPrefix);
 }
 
 export function resolveNodeSnippetPath(
@@ -37,11 +40,11 @@ export function resolveNodeSnippetPath(
   }
 
   const root = normalizeSlashes(projectRoot).replace(/\/+$/, "");
-  const absolute = normalizeSlashes(
-    nodeFile.startsWith("/") || /^[A-Za-z]:\//.test(nodeFile)
-      ? nodeFile
-      : `${root}/${nodeFile}`
-  );
+  const normalizedFile = normalizeSlashes(nodeFile);
+  const absolute =
+    normalizedFile.startsWith("/") || /^[A-Za-z]:\//.test(normalizedFile)
+      ? normalizedFile
+      : `${root}/${normalizedFile}`;
 
   if (!isPathWithinRoot(root, absolute)) {
     return null;
