@@ -2199,6 +2199,53 @@ button.viewer-header__crumb:hover {
   color: var(--atlas-text-faint);
 }
 
+.viewer-header__bug-wrap {
+  position: relative;
+}
+
+.viewer-header__bug-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 40;
+  min-width: 210px;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border-radius: var(--atlas-radius-lg);
+  border: 1px solid var(--atlas-border-strong);
+  background: color-mix(in srgb, var(--atlas-surface) 96%, transparent);
+  box-shadow: var(--atlas-shadow-md);
+  backdrop-filter: blur(12px);
+}
+
+.viewer-header__bug-item {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 7px 9px;
+  border-radius: var(--atlas-radius-md);
+  text-decoration: none;
+  color: var(--atlas-text);
+  transition: background var(--atlas-duration-fast) var(--atlas-ease);
+}
+
+.viewer-header__bug-item:hover {
+  background: var(--atlas-surface-hover);
+}
+
+.viewer-header__bug-item-title {
+  font-size: var(--atlas-text-xs);
+  font-weight: var(--atlas-weight-medium);
+  color: var(--atlas-text);
+}
+
+.viewer-header__bug-item-sub {
+  font-size: 10.5px;
+  color: var(--atlas-text-muted);
+}
+
 .insights-badge--header {
   position: relative;
   right: auto;

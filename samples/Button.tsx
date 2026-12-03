@@ -1,4 +1,6 @@
+import { fetchUser } from "./api";
 import { ThemeContext } from "./ThemeContext";
+import { useCounter } from "./useCounter";
 
 export const Button = ({
   onClick,
@@ -7,6 +9,7 @@ export const Button = ({
   onClick: () => void;
   label?: string;
 }) => {
+  const { count } = useCounter();
   return (
     <ThemeContext.Provider value="light">
       <div>

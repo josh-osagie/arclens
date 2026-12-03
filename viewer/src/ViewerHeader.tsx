@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import { openCommandPalette } from "./features/command-palette/CommandPalette";
 import { humanizeAreaIdentity } from "./humanSemantics";
 import { InsightsBadge } from "./InsightsBadge";
@@ -72,6 +73,138 @@ function WalkthroughPlayIcon() {
     >
       <path d="M3 2.2v7.6L9.5 6 3 2.2Z" fill="currentColor" />
     </svg>
+  );
+}
+
+const GITHUB_ISSUES_BASE = "https://github.com/josh-osagie/arclens/issues";
+
+function BugIcon() {
+  return (
+    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+      <path
+        d="M5.5 5.5A2.5 2.5 0 0 1 8 3a2.5 2.5 0 0 1 2.5 2.5M4.5 6.5h7v3.25a3.5 3.5 0 0 1-7 0V6.5Zm-2.5 1h2.5m7 0H14M2.5 11l2-1m7 0 2 1M3 4.5l2 1.5m6 0 2-1.5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.25"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function buildBugReportUrl(totalNodes: number, totalEdges: number): string {
+  const body = [
+    "### What happened?",
+    "",
+    "",
+    "### Steps to reproduce",
+    "1. ",
+    "",
+    "### Environment",
+    `- Graph size: ${totalNodes} elements, ${totalEdges} relationships`,
+    `- OS / Browser: `,
+  ].join("\n");
+  const params = new URLSearchParams({
+    labels: "bug",
+    title: "Bug: ",
+    body,
+  });
+  return `${GITHUB_ISSUES_BASE}/new?${params.toString()}`;
+}
+
+function BugMenu({
+  totalNodes,
+  totalEdges,
+}: {
+  totalNodes: number;
+  totalEdges: number;
+}) {
+  const [open, setOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: MouseEvent) => {
+      if (!menuRef.current?.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setOpen(false);
+      }
+    };
+    window.addEventListener("mousedown", onPointerDown);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("mousedown", onPointerDown);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
+
+  return (
+    <div className="viewer-header__bug-wrap" ref={menuRef}>
+      <button
+        type="button"
+        className={`viewer-header__icon-btn${open ? " viewer-header__icon-btn--active" : ""}`}
+        onClick={() => setOpen((prev) => !prev)}
+        aria-label="Report a bug or open an issue"
+        aria-expanded={open}
+        aria-haspopup="menu"
+        title="Report a bug or open a GitHub issue"
+      >
+        <BugIcon />
+      </button>
+
+      {open && (
+        <div className="viewer-header__bug-menu" role="menu">
+          <a
+            className="viewer-header__bug-item"
+            role="menuitem"
+            href={buildBugReportUrl(totalNodes, totalEdges)}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => setOpen(false)}
+          >
+            <span className="viewer-header__bug-item-title">Report a bug</span>
+            <span className="viewer-header__bug-item-sub">
+              Open a pre-filled GitHub issue
+            </span>
+          </a>
+          <a
+            className="viewer-header__bug-item"
+            role="menuitem"
+            href={`${GITHUB_ISSUES_BASE}/new?labels=enhancement&title=Feature%3A+`}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => setOpen(false)}
+          >
+            <span className="viewer-header__bug-item-title">
+              Request a feature
+            </span>
+            <span className="viewer-header__bug-item-sub">
+              Suggest an improvement
+            </span>
+          </a>
+          <a
+            className="viewer-header__bug-item"
+            role="menuitem"
+            href={GITHUB_ISSUES_BASE}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => setOpen(false)}
+          >
+            <span className="viewer-header__bug-item-title">
+              View all issues
+            </span>
+            <span className="viewer-header__bug-item-sub">
+              github.com/josh-osagie/arclens
+            </span>
+          </a>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -283,6 +416,8 @@ export function ViewerHeader({
             placement="header"
           />
         )}
+
+        <BugMenu totalNodes={totalNodes} totalEdges={totalEdges} />
       </div>
     </header>
   );

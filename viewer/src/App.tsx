@@ -1936,16 +1936,8 @@ export default function App() {
         const cardData = node.data as unknown as StoryCardNodeData;
         const target = nodeById.get(cardData.nodeId);
         if (target) {
-          if (walkthrough.status !== "idle" && graph) {
-            if (walkthrough.choices.some((c) => c.nodeId === target.id)) {
-              setWalkthrough((prev) =>
-                chooseWalkthroughBranch(graph, prev, target.id)
-              );
-              return;
-            }
-            setWalkthrough((prev) =>
-              prev.status === "playing" ? { ...prev, status: "paused" } : prev
-            );
+          if (walkthrough.status !== "idle") {
+            setWalkthrough(createIdleWalkthrough());
           }
           focusSymbolStory(target);
         }
@@ -1953,8 +1945,8 @@ export default function App() {
       }
 
       if (isClusterId(node.id)) {
-        if (walkthrough.status === "playing") {
-          setWalkthrough((prev) => ({ ...prev, status: "paused" }));
+        if (walkthrough.status !== "idle") {
+          setWalkthrough(createIdleWalkthrough());
         }
         const folder = folderFromClusterId(node.id);
         const clusterData = node.data as unknown as ClusterNodeData;
@@ -1975,15 +1967,7 @@ export default function App() {
       if (!base) return;
 
       if (walkthrough.status !== "idle") {
-        if (walkthrough.choices.some((c) => c.nodeId === base.id)) {
-          setWalkthrough((prev) =>
-            chooseWalkthroughBranch(graph, prev, base.id)
-          );
-          return;
-        }
-        setWalkthrough((prev) =>
-          prev.status === "playing" ? { ...prev, status: "paused" } : prev
-        );
+        setWalkthrough(createIdleWalkthrough());
       }
 
       // In clustered / Area exploration, clicking a symbol transitions into its Focused Feature Story!
@@ -2003,7 +1987,6 @@ export default function App() {
       clusterMode,
       searchLower,
       walkthrough.status,
-      walkthrough.choices,
       toggleStoryGroup,
       focusSymbolStory,
       expandSubcluster,
@@ -2125,16 +2108,11 @@ export default function App() {
   useEffect(() => {
     if (walkthrough.status === "idle" || !walkthrough.currentNodeId) return;
     const target = nodeById.get(walkthrough.currentNodeId);
-    if (target && storyFocusId !== target.id) {
+    if (target) {
       focusSymbolStory(target);
     }
-  }, [
-    walkthrough.status,
-    walkthrough.currentNodeId,
-    nodeById,
-    storyFocusId,
-    focusSymbolStory,
-  ]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only sync canvas when walkthrough step changes
+  }, [walkthrough.status === "idle", walkthrough.currentNodeId]);
 
   useEffect(() => {
     if (

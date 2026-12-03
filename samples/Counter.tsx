@@ -1,10 +1,12 @@
 import React, { useState } from "react";
 import { Button } from "./Button";
+import { fetchUser } from "./api";
 
 const arr = [1, 2, 3, 4, 5];
 
-export const Counter = () => {
+export const Counter = async () => {
   const [count, setCount] = useState(0);
+  const response = await fetchUser("/user");
 
   return (
     <div>
