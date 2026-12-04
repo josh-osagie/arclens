@@ -71,6 +71,7 @@ Milestones
 - [x] Node toolbar (focus, copy name, copy path)
 - [x] Draggable / resizable floating panels
 - [x] Component props in details panel
+- [x] Guided walkthrough mode (fork-pausing + Auto DFS traversal)
 
 ---
 
@@ -99,3 +100,35 @@ Milestones
 - [ ] Architecture scoring
 - [ ] Prop-flow edges (who passes what to whom)
 - [ ] Incremental analyze / watch perf
+
+---
+
+## Phase 8 - Editor Integration
+
+Goal: Bring the graph into the editor as a thin shell over the CLI engine.
+
+Milestones
+
+- [ ] VS Code extension (Marketplace + Open VSX for Cursor / Windsurf)
+- [ ] Viewer in a Webview panel (shared `viewer/` build via a host adapter: `fetch` vs `postMessage`)
+- [ ] Analyzer runs in a child process (never in the extension host)
+- [ ] Lazy activation (`onCommand` only) + re-analyze on save via `onDidSaveTextDocument`
+- [ ] Node → source navigation (open `file:line` from the graph)
+- [ ] “Focus in Arclens” editor context menu (maps to `--focus`)
+- [ ] Insights surfaced in the Problems panel
+- [ ] “Pop out to browser” for large graphs
+
+---
+
+## Phase 9 - Zero-Friction Adoption & AI Ecosystem
+
+Goal: Eliminate the learning curve and position Arclens as deterministic AST ground truth for both engineers and AI coding assistants (addressing "why not just ask Claude?" and "I don't want to learn another tool").
+
+Milestones
+
+- [ ] **Arclens MCP server (`arclens mcp`)** — expose deterministic graph queries (`who_uses`, `blast_radius`, `find_cycles`, `component_tree`) to Claude Code, Cursor, and Antigravity for zero-hallucination, low-token codebase answers
+- [ ] **Transitive impact / blast-radius UI** — one-click "What breaks if I change this?" highlighting 1st-hop, 2nd-hop, and affected screens/routes with 100% AST certainty
+- [ ] **Git diff blast radius (`arclens diff` + GitHub PR Action)** — post exact affected screens, hooks, and new cycles directly in PR comments with zero UI learning curve (Pro / Team)
+- [ ] **Verified architecture export (`arclens brief`)** — generate a compact, zero-hallucination `ARCHITECTURE.md` / AI context snapshot straight from the AST
+- [ ] **Zero-config single command (`npx arclens`)** — auto-detect `./src`, analyze, and open the viewer with no flags to memorize
+- [ ] **Question-driven onboarding entry** — plain-English quick starts (*"Walk me through the app"*, *"What breaks if I change X?"*, *"Find architecture issues"*) instead of graph-tool jargon

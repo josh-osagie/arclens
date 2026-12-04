@@ -58,6 +58,7 @@ Goal: explore architecture.
 - [x] Node toolbar (focus, copy name, copy path)
 - [x] Draggable / resizable floating panels
 - [x] Component props in details panel
+- [x] Guided walkthrough mode (fork-pausing + Auto DFS traversal)
 
 ## Phase 6: Intelligence
 
@@ -81,13 +82,37 @@ Goal: generate engineering insights.
 - [ ] Prop-flow edges (who passes what to whom)
 - [ ] Incremental analyze / watch perf
 
+## Phase 8: Editor integration
+
+Goal: bring the graph into the editor as a thin shell over the CLI engine.
+
+- [ ] VS Code extension (Marketplace + Open VSX for Cursor / Windsurf)
+- [ ] Viewer in a Webview panel (shared `viewer/` build)
+- [ ] Analyzer runs in a child process, never in the extension host
+- [ ] Lazy activation + re-analyze on save
+- [ ] Node → source navigation (open `file:line` from the graph)
+- [ ] “Focus in Arclens” editor context menu (maps to `--focus`)
+- [ ] Insights surfaced in the Problems panel
+- [ ] “Pop out to browser” for large graphs
+
+## Phase 9: Zero-friction adoption & AI ecosystem
+
+Goal: eliminate the learning curve and serve as deterministic AST ground truth for engineers, CI pipelines, and AI coding assistants.
+
+- [ ] **Arclens MCP server (`arclens mcp`)** — deterministic graph queries (`who_uses`, `blast_radius`, `find_cycles`, `component_tree`) for Claude Code, Cursor, and other AI tools
+- [ ] **Transitive impact / blast-radius UI** — one-click "What breaks if I change this?" across 1st-hop, 2nd-hop, and affected screens/routes
+- [ ] **Git diff blast radius (`arclens diff` + GitHub PR Action)** — automatic PR impact maps with zero learning curve (Pro / Team)
+- [ ] **Verified architecture export (`arclens brief`)** — generate a compact, AST-verified `ARCHITECTURE.md` or AI context brief
+- [ ] **Zero-config single command (`npx arclens`)** — auto-detect `./src`, analyze, and open the viewer with no flags required
+- [ ] **Question-driven onboarding entry** — plain-English quick starts (*"Walk me through the app"*, *"What breaks if I change X?"*, *"Find architecture issues"*)
+
 ## Near-term focus
 
 Based on open roadmap items, likely next investments include:
 
-1. **Incremental analyze & watch performance** for large codebases
-2. **Impact analysis UI** beyond CLI `--focus`
-3. **Monorepo & Git integration** for team-scale workflows
-4. **Architecture scoring & prop-flow edges**
+1. **Arclens MCP server (`arclens mcp`)** so AI coding assistants use exact AST graph truth
+2. **Transitive impact / blast-radius UI** and `arclens diff` for PRs
+3. **Zero-config `npx arclens`** and question-driven onboarding
+4. **Incremental analyze & watch performance** for large codebases
 
 Contributions welcome, see `CONTRIBUTING.md` in the repo root.

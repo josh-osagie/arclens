@@ -8,6 +8,10 @@ Arclens statically analyzes React and TypeScript applications and transforms the
 
 Unlike traditional IDE navigation, Arclens gives you a high-level view of your application's architecture without executing your code.
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/josh-osagie/arclens/main/assets/arclens-demo.gif" alt="Arclens interactive viewer walkthrough: feature area map, area dependencies side pane, guided walkthrough, auto mode, code and props inspector, connected nodes, and insights" width="100%" />
+</p>
+
 ## Why Arclens?
 
 As React applications grow, understanding architecture becomes harder.
